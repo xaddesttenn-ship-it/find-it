@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find It</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f5f7fa;
+      color: #1d2939;
+    }
+
+    header {
+      background: #173b35;
+      color: white;
+      padding: 20px max(5%, calc((100% - 1150px) / 2));
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    header h1 { margin: 0; }
+    nav { display: flex; gap: 10px; }
+
+    nav button {
+      width: auto;
+      padding: 10px 14px;
+      margin: 0;
+      color: white;
+      background: transparent;
+      border: 1px solid #ffffff88;
+    }
+
+    nav button.active, nav button:hover { background: #ffffff22; }
+
+    main { max-width: 1150px; margin: 28px auto; padding: 0 20px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .panel, .listing {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 3px 14px #172b4d12;
+    }
+
+    .panel { padding: 22px; max-width: 760px; margin: auto; }
+    .listing { padding: 0; overflow: hidden; }
+
+    label { display: block; font-weight: 600; margin: 14px 0 6px; }
+
+    input, select, textarea, button {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font: inherit;
+    }
+
+    textarea { resize: vertical; min-height: 75px; }
+
+    button {
+      margin-top: 16px;
+      border: 0;
+      background: #16745f;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: #105b4b; }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      margin: 16px 0;
+      max-width: 500px;
+    }
+
+    .filters select { flex: 1; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+
+    .media {
+      width: 100%;
+      height: 210px;
+      background: #e8edf0;
+      display: flex;
+      overflow-x: auto;
+      gap: 4px;
+    }
+
+    .media img, .media video {
+      min-width: 100%;
+      height: 210px;
+      object-fit: cover;
+    }
+
+    .media-placeholder {
+      width: 100%;
+      min-width: 100%;
+      display: grid;
+      place-items: center;
+      color: #667085;
+    }
+
+    .listing-body { padding: 18px; }
+    .listing-body h3 { margin-top: 0; }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      background: #e6f5ef;
+      color: #12614d;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .badge.sale { background: #eaf0ff; color: #344b9a; }
+    .badge.rent { background: #fff3dc; color: #875500; }
+    .badge.booked { background: #feeceb; color: #b42318; }
+
+    .details { color: #475467; line-height: 1.7; margin-top: 10px; }
+    .details a, .reviews-title { color: #16745f; }
+    .amenities { padding-left: 20px; line-height: 1.7; color: #475467; }
+    .empty, .small-note { color: #667085; }
+    .small-note { font-size: 13px; line-height: 1.5; }
+    .review { border-top: 1px solid #eaecf0; margin-top: 12px; padding-top: 12px; }
+    .request-form { margin-top: 14px; padding-top: 12px; border-top: 1px solid #eaecf0; }
+    .social-links a { margin-right: 10px; }
+    .contact-links a { display: inline-block; margin-right: 12px; }
+
+    @media (max-width: 600px) {
+      header { align-items: flex-start; }
+      nav { width: 100%; }
+      nav button { flex: 1; }
+      .filters { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Find It</h1>
+      <div>Find a place to stay or a property to buy</div>
+    </div>
+    <nav>
+      <button id="homeTab" class="active" type="button" onclick="showPage('home')">Home</button>
+      <button id="ownerTab" type="button" onclick="showPage('owner')">List a property</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="homePage" class="page active">
+      <h2>Properties</h2>
+      <div class="filters">
+        <select id="kindFilter" onchange="renderListings()">
+          <option value="All">All property types</option>
+          <option value="Stay">B&Bs and short stays</option>
+          <option value="Rent">Long-term rentals</option>
+          <option value="Sale">Properties for sale</option>
+        </select>
+        <select id="availabilityFilter" onchange="renderListings()">
+          <option value="All">All availability</option>
+          <option value="Available">Available</option>
+          <option value="Fully booked">Fully booked</option>
+        </select>
+      </div>
+      <div id="listings" class="grid"></div>
+    </section>
+
+    <section id="ownerPage" class="page">
+      <div class="panel">
+        <h2>List a property</h2>
+        <p>List a B&B, a long-term rental, or a property for sale.</p>
+
+        <form id="listingForm">
+          <label for="kind">Listing type</label>
+          <select id="kind" onchange="updateFormOptions()">
+            <option value="Stay">B&B / short-stay accommodation</option>
+            <option value="Rent">Long-term rental</option>
+            <option value="Sale">Property for sale</option>
+          </select>
+
+          <label for="name">Property name or title</label>
+          <input id="name" required placeholder="e.g. Seaside Studio">
+
+          <div id="houseTypeGroup">
+            <label for="type">House type</label>
+            <select id="type">
+              <option>Studio</option>
+              <option>1 bedroom</option>
+              <option>2 bedrooms</option>
+              <option>3+ bedrooms</option>
+              <option>House</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div id="availabilityGroup">
+            <label for="status">Availability</label>
+            <select id="status">
+              <option>Available</option>
+              <option>Fully booked</option>
+            </select>
+          </div>
+
+          <label for="location">Location / address</label>
+          <input id="location" required placeholder="City, neighborhood, or address">
+
+          <label for="latitude">Map latitude (optional)</label>
+          <input id="latitude" type="number" step="any" placeholder="e.g. -1.2864">
+
+          <label for="longitude">Map longitude (optional)</label>
+          <input id="longitude" type="number" step="any" placeholder="e.g. 36.8172">
+
+          <label for="price" id="priceLabel">Price per night</label>
+          <input id="price" type="number" min="0" step="0.01" required>
+
+          <label for="currency">Currency</label>
+          <select id="currency">
+            <option>USD</option>
+            <option>EUR</option>
+            <option>GBP</option>
+            <option>KES</option>
+            <option>ZAR</option>
+          </select>
+
+          <div id="checkinGroup">
+            <label for="checkin">Check-in time</label>
+            <input id="checkin" type="time" value="15:00">
+
+            <label for="checkout">Check-out time</label>
+            <input id="checkout" type="time" value="11:00">
+          </div>
+
+          <div id="amenitiesGroup">
+            <h3>Nearby places and amenities</h3>
+
+            <label for="parking">Parking spaces available</label>
+            <select id="parking">
+              <option value="">Select an option</option>
+              <option>Yes, free parking</option>
+              <option>Yes, paid parking</option>
+              <option>No parking</option>
+            </select>
+
+            <label for="gym">Gym nearby</label>
+            <select id="gym">
+              <option value="">Select an option</option>
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+
+            <label for="supermarkets">Nearby supermarkets</label>
+            <input id="supermarkets" placeholder="e.g. FreshMart, 5 minutes away">
+
+            <label for="malls">Nearby malls</label>
+            <input id="malls" placeholder="e.g. City Mall, 10 minutes away">
+
+            <label for="restaurants">Nearby restaurants</label>
+            <textarea id="restaurants" placeholder="List restaurants and approximate distance"></textarea>
+          </div>
+
+          <label for="contactName">Contact person</label>
+          <input id="contactName" required placeholder="Your name">
+
+          <label for="phone">Phone number</label>
+          <input id="phone" type="tel" required placeholder="Include country code if possible">
+
+          <label for="email">Email address (optional)</label>
+          <input id="email" type="email" placeholder="you@example.com">
+
+          <label for="whatsapp">WhatsApp number (optional)</label>
+          <input id="whatsapp" type="tel" placeholder="Include country code">
+
+          <h3>Social media links (optional)</h3>
+          <label for="facebook">Facebook URL</label>
+          <input id="facebook" type="url" placeholder="https://facebook.com/yourpage">
+
+          <label for="instagram">Instagram URL</label>
+          <input id="instagram" type="url" placeholder="https://instagram.com/youraccount">
+
+          <label for="tiktok">TikTok URL</label>
+          <input id="tiktok" type="url" placeholder="https://tiktok.com/@youraccount">
+
+          <label for="photos">Upload photos</label>
+          <input id="photos" type="file" accept="image/*" multiple>
+
+          <label for="videos">Upload videos</label>
+          <input id="videos" type="file" accept="video/*" multiple>
+          <p class="small-note">This demo saves media in your browser. Use small files.</p>
+
+          <label for="description">Description</label>
+          <textarea id="description" placeholder="Describe the property"></textarea>
+
+          <button type="submit">Publish listing</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const LISTINGS_KEY = "findItListings";
+    const BOOKINGS_KEY = "findItBookings";
+    const INQUIRIES_KEY = "findItInquiries";
+
+    let listings = JSON.parse(localStorage.getItem(LISTINGS_KEY) || "[]");
+
+    function saveListings() {
+      localStorage.setItem(LISTINGS_KEY, JSON.stringify(listings));
+    }
+
+    function showPage(page) {
+      document.getElementById("homePage").classList.toggle("active", page === "home");
+      document.getElementById("ownerPage").classList.toggle("active", page === "owner");
+      document.getElementById("homeTab").classList.toggle("active", page === "home");
+      document.getElementById("ownerTab").classList.toggle("active", page === "owner");
+      if (page === "home") renderListings();
+      window.scrollTo(0, 0);
+    }
+
+    function updateFormOptions() {
+      const kind = document.getElementById("kind").value;
+      const isStay = kind === "Stay";
+      const isSale = kind === "Sale";
+
+      document.getElementById("houseTypeGroup").style.display = isSale ? "none" : "block";
+      document.getElementById("availabilityGroup").style.display = isSale ? "none" : "block";
+      document.getElementById("checkinGroup").style.display = isStay ? "block" : "none";
+      document.getElementById("amenitiesGroup").style.display = isStay ? "block" : "none";
+
+      document.getElementById("priceLabel").textContent =
+        isSale ? "Sale price" : kind === "Rent" ? "Rent per month" : "Price per night";
+    }
+
+    function escapeHtml(value) {
+      return String(value || "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      })[char]);
+    }
+
+    function safeUrl(value) {
+      try {
+        const url = new URL(value);
+        return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+      } catch {
+        return "";
+      }
+    }
+
+    function renderListings() {
+      const container = document.getElementById("listings");
+      const kindFilter = document.getElementById("kindFilter").value;
+      const availabilityFilter = document.getElementById("availabilityFilter").value;
+
+      const filtered = listings.filter(item => {
+        const kindMatches = kindFilter === "All" || item.kind === kindFilter;
+        const statusMatches = item.kind === "Sale" ||
+          availabilityFilter === "All" ||
+          (item.status || "Available") === availabilityFilter;
+        return kindMatches && statusMatches;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = '<p class="empty">No matching properties listed yet.</p>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const mediaMarkup = (item.media || []).map(file =>
+          file.type.startsWith("video/")
+            ? `<video controls src="${file.data}"></video>`
+            : `<img src="${file.data}" alt="${escapeHtml(item.name)}">`
+        ).join("");
+
+        const mapUrl = item.latitude && item.longitude
+          ? `https://www.google.com/maps?q=${encodeURIComponent(item.latitude + "," + item.longitude)}`
+          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.location)}`;
+
+        const isStay = item.kind === "Stay";
+        const isRent = item.kind === "Rent";
+        const status = item.status || "Available";
+
+        const reviews = (item.reviews || []).map(review => `
+          <div class="review">
+            <strong>${escapeHtml(review.name)}</strong>
+            <span>${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}</span>
+            <div>${escapeHtml(review.text)}</div>
+          </div>
+        `).join("");
+
+        const socials = [
+          ["Facebook", item.facebook],
+          ["Instagram", item.instagram],
+          ["TikTok", item.tiktok]
+        ].filter(([, url]) => safeUrl(url))
+          .map(([name, url]) => `<a href="${safeUrl(url)}" target="_blank" rel="noopener">${name}</a>`)
+          .join("");
+
+        const amenities = isStay ? `
+          <h4>Nearby places and amenities</h4>
+          <ul class="amenities">
+            <li><strong>Parking:</strong> ${escapeHtml(item.parking || "Not provided")}</li>
+            <li><strong>Gym nearby:</strong> ${escapeHtml(item.gym || "Not provided")}</li>
+            <li><strong>Supermarkets:</strong> ${escapeHtml(item.supermarkets || "Not provided")}</li>
+            <li><strong>Malls:</strong> ${escapeHtml(item.malls || "Not provided")}</li>
+            <li><strong>Restaurants:</strong> ${escapeHtml(item.restaurants || "Not provided")}</li>
+          </ul>
+        ` : "";
+
+        return `
+          <article class="listing">
+            <div class="media">
+              ${mediaMarkup || '<div class="media-placeholder">No photos or videos uploaded</div>'}
+            </div>
+            <div class="listing-body">
+              <h3>${escapeHtml(item.name)}</h3>
+              <span class="badge ${item.kind === "Sale" ? "sale" : isRent ? "rent" : status === "Fully booked" ? "booked" : ""}">
+                ${item.kind === "Sale" ? "For sale" : isRent ? "For rent" : escapeHtml(status)}
+              </span>
+
+              <div class="details">
+                ${item.type ? `<strong>Type:</strong> ${escapeHtml(item.type)}<br>` : ""}
+                <strong>Location:</strong> ${escapeHtml(item.location)}<br>
+                <strong>${item.kind === "Sale" ? "Sale price:" : isRent ? "Rent per month:" : "Price per night:"}</strong>
+                ${escapeHtml(item.currency)} ${Number(item.price).toLocaleString()}<br>
+                ${isStay ? `<strong>Check-in:</strong> ${escapeHtml(item.checkin || "—")} |
+                  <strong>Check-out:</strong> ${escapeHtml(item.checkout || "—")}<br>` : ""}
+                <a href="${mapUrl}" target="_blank" rel="noopener">View map location</a>
+                ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ""}
+                ${amenities}
+                <p><strong>Contact:</strong> ${escapeHtml(item.contactName || "")}</p>
+                <div class="contact-links">
+                  ${item.phone ? `<a href="tel:${escapeHtml(item.phone)}">Call</a>` : ""}
+                  ${item.email ? `<a href="mailto:${escapeHtml(item.email)}">Email</a>` : ""}
+                  ${item.whatsapp ? `<a href="https://wa.me/${encodeURIComponent(item.whatsapp.replace(/\D/g, ""))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+                </div>
+                ${socials ? `<p class="social-links">${socials}</p>` : ""}
+              </div>
+
+              ${isStay ? `
+                <h4 class="reviews-title">Guest reviews</h4>
+                ${reviews || '<p class="empty">No reviews yet.</p>'}
+                <form class="request-form" onsubmit="addReview(event, '${item.id}')">
+                  <label>Your name</label>
+                  <input name="reviewer" required>
+                  <label>Rating</label>
+                  <select name="rating">
+                    <option value="5">5 stars</option><option value="4">4 stars</option>
+                    <option value="3">3 stars</option><option value="2">2 stars</option>
+                    <option value="1">1 star</option>
+                  </select>
+                  <label>Your review</label>
+                  <textarea name="reviewText" required></textarea>
+                  <button type="submit">Post review</button>
+                </form>
+              ` : ""}
+
+              <form class="request-form" onsubmit="sendInquiry(event, '${item.id}', ${isStay})">
+                <h4>${isStay ? "Request a booking" : item.kind === "Rent" ? "Ask about renting" : "Ask about this property"}</h4>
+                <label>Your name</label>
+                <input name="guestName" required>
+                <label>Email or phone</label>
+                <input name="guestContact" required>
+                ${isStay ? `
+                  <label>Check-in date</label>
+                  <input name="bookingCheckin" type="date" required>
+                  <label>Check-out date</label>
+                  <input name="bookingCheckout" type="date" required>
+                  <label>Payment method preference</label>
+                  <select name="paymentMethod" required>
+                    <option value="">Choose a method</option>
+                    <option>M-Pesa</option>
+                    <option>Bank transfer</option>
+                    <option>Cryptocurrency</option>
+                  </select>
+                ` : `
+                  <label>Message</label>
+                  <textarea name="message" placeholder="I would like to know more"></textarea>
+                `}
+                <button type="submit">${isStay ? "Send booking request" : "Send inquiry"}</button>
+              </form>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      setBookingDateLimits();
+    }
+
+    function setBookingDateLimits() {
+      const today = new Date().toISOString().split("T")[0];
+      document.querySelectorAll('input[name="bookingCheckin"]').forEach(input => {
+        input.min = today;
+        input.addEventListener("change", () => {
+          const checkout = input.form.elements.bookingCheckout;
+          checkout.min = input.value || today;
+          if (checkout.value && checkout.value <= input.value) checkout.value = "";
+        });
+      });
+      document.querySelectorAll('input[name="bookingCheckout"]').forEach(input => {
+        input.min = today;
+      });
+    }
+
+    function readFiles(fileList) {
+      return Promise.all([...fileList].map(file => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ name: file.name, type: file.type, data: reader.result });
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      })));
+    }
+
+    document.getElementById("listingForm").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      try {
+        const kind = document.getElementById("kind").value;
+        const media = await readFiles([
+          ...document.getElementById("photos").files,
+          ...document.getElementById("videos").files
+        ]);
+
+        listings.unshift({
+          id: crypto.randomUUID(),
+          kind,
+          name: document.getElementById("name").value.trim(),
+          type: kind !== "Sale" ? document.getElementById("type").value : "",
+          status: kind !== "Sale" ? document.getElementById("status").value : "",
+          location: document.getElementById("location").value.trim(),
+          latitude: document.getElementById("latitude").value,
+          longitude: document.getElementById("longitude").value,
+          price: document.getElementById("price").value,
+          currency: document.getElementById("currency").value,
+          checkin: kind === "Stay" ? document.getElementById("checkin").value : "",
+          checkout: kind === "Stay" ? document.getElementById("checkout").value : "",
+          parking: kind === "Stay" ? document.getElementById("parking").value : "",
+          gym: kind === "Stay" ? document.getElementById("gym").value : "",
+          supermarkets: kind === "Stay" ? document.getElementById("supermarkets").value.trim() : "",
+          malls: kind === "Stay" ? document.getElementById("malls").value.trim() : "",
+          restaurants: kind === "Stay" ? document.getElementById("restaurants").value.trim() : "",
+          contactName: document.getElementById("contactName").value.trim(),
+          phone: document.getElementById("phone").value.trim(),
+          email: document.getElementById("email").value.trim(),
+          whatsapp: document.getElementById("whatsapp").value.trim(),
+          facebook: document.getElementById("facebook").value.trim(),
+          instagram: document.getElementById("instagram").value.trim(),
+          tiktok: document.getElementById("tiktok").value.trim(),
+          description: document.getElementById("description").value.trim(),
+          media,
+          reviews: []
+        });
+
+        saveListings();
+        event.target.reset();
+        updateFormOptions();
+        showPage("home");
+      } catch {
+        alert("The media files could not be saved. Try smaller files.");
+      }
+    });
+
+    function addReview(event, listingId) {
+      event.preventDefault();
+      const form = event.target;
+      const item = listings.find(listing => listing.id === listingId);
+      if (!item) return;
+
+      item.reviews = item.reviews || [];
+      item.reviews.push({
+        name: form.reviewer.value.trim(),
+        rating: Number(form.rating.value),
+        text: form.reviewText.value.trim()
+      });
+
+      saveListings();
+      renderListings();
+    }
+
+    function sendInquiry(event, listingId, isStay) {
+      event.preventDefault();
+      const form = event.target;
+      const key = isStay ? BOOKINGS_KEY : INQUIRIES_KEY;
+      const saved = JSON.parse(localStorage.getItem(key) || "[]");
+
+      const request = {
+        id: crypto.randomUUID(),
+        listingId,
+        guestName: form.guestName.value.trim(),
+        guestContact: form.guestContact.value.trim(),
+        requestedAt: new Date().toISOString(),
+        status: "Request sent"
+      };
+
+      if (isStay) {
+        request.checkin = form.bookingCheckin.value;
+        request.checkout = form.bookingCheckout.value;
+        request.paymentMethod = form.paymentMethod.value;
+
+        if (request.checkout <= request.checkin) {
+          alert("Check-out must be after check-in.");
+          return;
+        }
+      } else {
+        request.message = form.message.value.trim();
+      }
+
+      saved.push(request);
+      localStorage.setItem(key, JSON.stringify(saved));
+      form.reset();
+      setBookingDateLimits();
+
+      alert(isStay
+        ? "Booking request saved with your preferred payment method."
+        : "Your inquiry has been saved.");
+    }
+
+    updateFormOptions();
+    renderListings();
+  </script>
+</body>
+</html>
